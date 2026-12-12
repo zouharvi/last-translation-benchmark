@@ -57,7 +57,7 @@ $(async () => {
     });
 
     // Language / user filter selects
-    $('#filter-source-lang, #filter-target-lang, #filter-user, #filter-min-rules, #filter-min-pass-rate, #filter-min-avg-pass-rate, #filter-min-rule-len, #filter-max-rule-len').on('change', loadSubmissions);
+    $('#filter-source-lang, #filter-target-lang, #filter-user, #filter-min-rules, #filter-max-rules, #filter-min-pass-rate, #filter-max-pass-rate, #filter-min-avg-pass-rate, #filter-max-avg-pass-rate, #filter-min-rule-len, #filter-max-rule-len').on('change', loadSubmissions);
 
     $('#sen-list').on('input', '.comment-input', function () {
         const id = parseInt(String($(this).closest('.sug-item').attr('id')?.replace('sug-', '')));
@@ -198,8 +198,11 @@ async function loadSubmissions(): Promise<void> {
     let target_langs = targetLangVal ? [targetLangVal] : [];
     
     const minRulesVal = parseInt(String($('#filter-min-rules').val() || '0'));
+    const maxRulesVal = parseInt(String($('#filter-max-rules').val()));
     const minPassRateVal = parseFloat(String($('#filter-min-pass-rate').val() || '0'))/100;
+    const maxPassRateVal = parseFloat(String($('#filter-max-pass-rate').val()))/100;
     const minAvgPassRateVal = parseFloat(String($('#filter-min-avg-pass-rate').val() || '0'))/100;
+    const maxAvgPassRateVal = parseFloat(String($('#filter-max-avg-pass-rate').val()))/100;
     const minRuleLenVal = parseInt(String($('#filter-min-rule-len').val() || '0'));
     const maxRuleLenVal = parseInt(String($('#filter-max-rule-len').val() || '0'));
 
@@ -212,8 +215,11 @@ async function loadSubmissions(): Promise<void> {
             target_langs: target_langs,
             username: userFilter,
             min_rules: isNaN(minRulesVal) ? 0 : minRulesVal,
+            max_rules: isNaN(maxRulesVal) ? undefined : maxRulesVal,
             min_pass_rate: isNaN(minPassRateVal) ? 0 : minPassRateVal,
+            max_pass_rate: isNaN(maxPassRateVal) ? undefined : maxPassRateVal,
             min_avg_pass_rate: isNaN(minAvgPassRateVal) ? 0 : minAvgPassRateVal,
+            max_avg_pass_rate: isNaN(maxAvgPassRateVal) ? undefined : maxAvgPassRateVal,
             min_rule_length: isNaN(minRuleLenVal) ? 0 : minRuleLenVal,
             max_rule_length: isNaN(maxRuleLenVal) ? 0 : maxRuleLenVal,
         }, signal);

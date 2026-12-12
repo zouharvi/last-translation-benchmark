@@ -692,8 +692,11 @@ def _filter_reviewer_submissions(
     target_langs: list[str],
     username: str,
     min_rules: int = 0,
+    max_rules: int | None = None,
     min_pass_rate: float = 0.0,
+    max_pass_rate: float | None = None,
     min_avg_pass_rate: float = 0.0,
+    max_avg_pass_rate: float | None = None,
     min_rule_length: int = 0,
     max_rule_length: int = 0,
 ) -> list[dict]:
@@ -722,27 +725,33 @@ def _filter_reviewer_submissions(
 
     if min_rules > 0:
         rows = [s for s in rows if len(s["verification_rules"]) >= min_rules]
+    if max_rules is not None:
+        rows = [s for s in rows if len(s["verification_rules"]) <= max_rules]
 
-    if min_pass_rate > 0.0:
+    if min_pass_rate > 0.0 or max_pass_rate is not None:
         passed_rows = []
-        # find submissions with at least one rule that has a pass rate >= min_pass_rate
         for s in rows:
+            if not s["translations"]:
+                continue
             for rule_i in range(len(s["translations"][0]["verified"])):
                 pass_rate = statistics.mean([
                     t["verified"][rule_i] for t in s["translations"]
                     if len(t["verified"]) > rule_i
                 ])
-                if pass_rate >= min_pass_rate:
+                if pass_rate >= min_pass_rate and (max_pass_rate is None or pass_rate <= max_pass_rate):
                     passed_rows.append(s)
                     break
 
         rows = passed_rows
 
-    if min_avg_pass_rate > 0.0:
+    if min_avg_pass_rate > 0.0 or max_avg_pass_rate is not None:
         passed_rows = []
         for s in rows:
-            avg_checks = statistics.mean([v for t in s["translations"] for v in t["verified"]])
-            if avg_checks >= min_avg_pass_rate:
+            checks = [v for t in s["translations"] for v in t["verified"]]
+            if not checks:
+                continue
+            avg_checks = statistics.mean(checks)
+            if avg_checks >= min_avg_pass_rate and (max_avg_pass_rate is None or avg_checks <= max_avg_pass_rate):
                 passed_rows.append(s)
         rows = passed_rows
     if min_rule_length > 0:
@@ -1077,8 +1086,11 @@ async def list_submissions(
     target_langs: Annotated[list[str] | None, Query()] = None,
     username: str = "",
     min_rules: int = 0,
+    max_rules: int | None = None,
     min_pass_rate: float = 0.0,
+    max_pass_rate: float | None = None,
     min_avg_pass_rate: float = 0.0,
+    max_avg_pass_rate: float | None = None,
     min_rule_length: int = 0,
     max_rule_length: int = 0,
 ):
@@ -1099,8 +1111,11 @@ async def list_submissions(
             target_langs=target_langs,
             username=username,
             min_rules=min_rules,
+            max_rules=max_rules,
             min_pass_rate=min_pass_rate,
+            max_pass_rate=max_pass_rate,
             min_avg_pass_rate=min_avg_pass_rate,
+            max_avg_pass_rate=max_avg_pass_rate,
             min_rule_length=min_rule_length,
             max_rule_length=max_rule_length,
         )

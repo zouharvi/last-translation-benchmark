@@ -173,8 +173,11 @@ export function getSubmissions(
         target_langs?: string[];
         username?: string;
         min_rules?: number;
+        max_rules?: number;
         min_pass_rate?: number;
+        max_pass_rate?: number;
         min_avg_pass_rate?: number;
+        max_avg_pass_rate?: number;
         min_rule_length?: number;
         max_rule_length?: number;
     },
@@ -186,8 +189,11 @@ export function getSubmissions(
     const targetLangs = filters?.target_langs;
     const username = filters?.username;
     const minRules = filters?.min_rules;
+    const maxRules = filters?.max_rules;
     const minPassRate = filters?.min_pass_rate;
+    const maxPassRate = filters?.max_pass_rate;
     const minAvgPassRate = filters?.min_avg_pass_rate;
+    const maxAvgPassRate = filters?.max_avg_pass_rate;
     const minRuleLength = filters?.min_rule_length;
     const maxRuleLength = filters?.max_rule_length;
 
@@ -196,8 +202,11 @@ export function getSubmissions(
     if (targetLangs && targetLangs.length > 0) targetLangs.forEach(l => query.append('target_langs', l));
     if (username && username.trim() !== '') query.set('username', username);
     if (minRules !== undefined) query.set('min_rules', minRules.toString());
+    if (maxRules !== undefined) query.set('max_rules', maxRules.toString());
     if (minPassRate !== undefined) query.set('min_pass_rate', minPassRate.toString());
+    if (maxPassRate !== undefined) query.set('max_pass_rate', maxPassRate.toString());
     if (minAvgPassRate !== undefined) query.set('min_avg_pass_rate', minAvgPassRate.toString());
+    if (maxAvgPassRate !== undefined) query.set('max_avg_pass_rate', maxAvgPassRate.toString());
     if (minRuleLength !== undefined) query.set('min_rule_length', minRuleLength.toString());
     if (maxRuleLength !== undefined) query.set('max_rule_length', maxRuleLength.toString());
     
