@@ -8,13 +8,18 @@ from last_translation_benchmark.utils import permissive_strptime, send_email
 
 os.environ["HOST_PUBLIC"] = "https://last-translation-benchmark.vilda.net"
 
-SUBJECT = "Last Translation Benchmark - Revise Submissions?"
+SUBJECT = "Last Translation Benchmark - Revise?"
 BODY_TEMPLATE = """Dear {name},
 
-We noticed that you have made submissions to the Last Translation Benchmark that have been returned for revisions. 
-Please review the feedback left by our reviewers, update your submissions, and {submit_again_text}
+You have made submissions to the Last Translation Benchmark that have been returned for revisions. 
+Please review the feedback left by our reviewers, update your submissions, and submit them again (10 accepted submissions are required for contributors) or delete them.
 
 {ex_text}
+
+Ideally please complete this within two weeks. 
+We are also excited that the Last Translation Benchmark article is now under review and we would be happy if you were included.
+If you'd like to create new examples, you can take inspiration from the publicly available LTBv1 and e.g. transplant those example into different languages.
+
 
 You can login and review your returned submissions using the following link:
 
@@ -84,24 +89,20 @@ async def main():
             ex_text += f"\n...and {len(subs_to_remind) - 10} more submissions."
             
         # Check notification consent
-        if not user["notification_consent"]:
-            continue
+        # if not user["notification_consent"]:
+        #     continue
             
         # Check if email already sent
         already_sent = await has_sent_subject(email, SUBJECT)
         if already_sent:
             continue
 
-        accepted_subs = [s for s in all_subs if s["status"] == "accept"]
-        if len(accepted_subs) < 10:
-            submit_again_text = "submit them again (10 accepted submissions are required for contributors)."
-        else:
-            submit_again_text = "submit them again."
-
+        input(f"Sending to {name}?")
         print(f"Sending to {name} <{email}> ({len(subs_to_remind)} submissions)...")
-        body = BODY_TEMPLATE.format(name=name, login_link=login_link, ex_text=ex_text, submit_again_text=submit_again_text)
+        body = BODY_TEMPLATE.format(name=name, login_link=login_link, ex_text=ex_text)
         # send_email automatically adds to the sent_emails database
         success = await send_email(email, SUBJECT, body, user_obj=user)
+
         if success:
             print("Email sent successfully.")
         else:
