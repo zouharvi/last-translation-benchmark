@@ -95,7 +95,7 @@ async def schedule_weekly_backup() -> None:
             await asyncio.sleep(60)
 
 
-async def send_email(to_email: str, subject: str, body: str, headers: dict[str, str] | None = None, user_obj: dict | None = None) -> bool:
+async def send_email(to_email: str, subject: str, body: str, headers: dict[str, str] | None = None, user_obj: dict | None = None, unsubscribe_footer: bool = True) -> bool:
     """Sends an email asynchronously using the SMTP configuration from config.toml."""
 
     if not to_email:
@@ -105,7 +105,8 @@ async def send_email(to_email: str, subject: str, body: str, headers: dict[str, 
         host_public = os.getenv("HOST_PUBLIC") or ""
         host_url = host_public.rstrip('/')
         unsubscribe_link = f"{host_url}/api/unsubscribe?user={urllib.parse.quote(str(user_obj['username']))}&token={user_obj['magic_token']}"
-        body += f"\n\n---\nTo unsubscribe from these updates, click here:\n{unsubscribe_link}\n"
+        if unsubscribe_footer:
+            body += f"\n\n---\nTo unsubscribe from these updates, click here:\n{unsubscribe_link}\n"
         if headers is None:
             headers = {}
         headers["List-Unsubscribe"] = f"<{unsubscribe_link}>"
