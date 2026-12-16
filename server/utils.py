@@ -266,11 +266,21 @@ def permissive_strptime(date_str: str) -> datetime.datetime:
     raise ValueError(f"Unable to parse date string: {date_str}")
 
 
-def get_prompt_verify(source_text: str, translation: str, rule: str, source_media: str | None) -> str:
+def get_prompt_verify(
+    source_text: str,
+    translation: str,
+    rule: str,
+    source_media: str | None,
+    source_instructions: str | None = None,
+) -> str:
     if not source_text and source_media:
         source_text = "(attached)"
-    prompt = f"Your goal is to verify whether a translation fulfills a criterion.\n\nCriterion: {rule}\n\nInput: {source_text}\n\nTranslation to verify: {translation}\n\nOutput only pass or fail and nothing else."
-    
+    prompt = f"Your goal is to verify whether a translation fulfills a criterion.\n\nCriterion: {rule}\n\nInput: {source_text}"
+    instructions = (source_instructions or "").strip()
+    if instructions:
+        prompt += f"\n\nTranslation instructions (for context only): {instructions}"
+    prompt += f"\n\nTranslation to verify: {translation}\n\nOutput only pass or fail and nothing else."
+
     if source_media:
         mime = source_media.split(",")[0]
         context_type = "audio" if "audio" in mime else ("video" if "video" in mime else "image")

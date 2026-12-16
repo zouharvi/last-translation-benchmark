@@ -20,6 +20,7 @@ class VerifyReq(BaseModel):
     translations: list[str] = Field(max_length=5000)
     verification_rules: list[str] = Field(max_length=5)
     source_media: str | None = field_source_media
+    source_instructions: str | None = field_source_instructions
 
 class TranslationEntry(BaseModel):
     model: str

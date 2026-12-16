@@ -23,8 +23,11 @@ let rules: string[] = [''];
 let inputCorrespondsToTranslations = true;
 let curSort = 'last_updated';
 
-
-
+function getSourceInstructions(): string | undefined {
+    const field = $('#src-instructions');
+    if (!field.is(':visible')) return undefined;
+    return String(field.val() ?? '').trim() || undefined;
+}
 
 $(async () => {
     $('#instructions-box').html(instructionsHtml);
@@ -183,8 +186,7 @@ $(async () => {
         $('#tr-status').text('Translating…');
         try {
             const text = String($('#src-text').val() ?? '').trim();
-            const instVal = $('#src-instructions').is(':visible') ? String($('#src-instructions').val() ?? '').trim() : '';
-            const data = await translate(text, srcLang, tgtLang, lastMediaData ?? undefined, instVal || undefined);
+            const data = await translate(text, srcLang, tgtLang, lastMediaData ?? undefined, getSourceInstructions());
 
             lastResults = data.results;
             currentUser!.quota_used = data.quota_used;
@@ -227,7 +229,7 @@ $(async () => {
         $('#verify-result').html('<span style="color:#64748b;font-size:0.9em">Verifying...</span>');
         try {
             const source_text = String($('#src-text').val() ?? '').trim();
-            const data = await verify(source_text, translations, rules, lastMediaData ?? undefined);
+            const data = await verify(source_text, translations, rules, lastMediaData ?? undefined, getSourceInstructions());
             verificationModel = data.verification_model;
 
             currentUser!.quota_used = data.quota_used;
@@ -323,7 +325,7 @@ $(async () => {
         $('#submit-btn').prop('disabled', true);
         try {
             const source_media = lastMediaData ?? undefined;
-            const source_instructions = $('#src-instructions').is(':visible') ? String($('#src-instructions').val() ?? '').trim() : undefined;
+            const source_instructions = getSourceInstructions();
             if (editingSubmissionId !== null) {
                 await updateSubmission(editingSubmissionId, { source_text, source_media, source_instructions, source_lang, target_lang, verification_rules: rules, translations, verification_model: verificationModel });
                 $('#submit-status').html('<span class="msg-ok">✓ Updated!</span>');

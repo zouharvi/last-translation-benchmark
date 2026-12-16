@@ -936,7 +936,8 @@ async def verify_submission(req: VerifyReq, user: CurrentUser):
         for rule in req.verification_rules:
             try:
                 res = await verify_llm(
-                    source_text, translation, rule, VERIFICATION_MODEL, source_media
+                    source_text, translation, rule, VERIFICATION_MODEL, source_media,
+                    source_instructions=req.source_instructions,
                 )
                 results.append(res)
             except (OSError, RuntimeError, ValueError, KeyError) as exc:

@@ -159,9 +159,10 @@ export function verify(
     translations: string[],
     verification_rules: string[],
     source_media?: string,
+    source_instructions?: string,
 ) {
     return apiCall<{ results: boolean[][]; detail: string; quota: number; quota_used: number; verification_model: string }>(
-        'POST', 'api/verify-submission', { source_text, translations, verification_rules, source_media }
+        'POST', 'api/verify-submission', { source_text, translations, verification_rules, source_media, source_instructions }
     );
 }
 
