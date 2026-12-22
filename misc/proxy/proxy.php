@@ -2,6 +2,20 @@
 $target_base = 'https://quest.ms.mff.cuni.cz/ltb/';
 
 $clean_uri = preg_replace('#^/ltb/#', '/', $_SERVER['REQUEST_URI']);
+$path = rawurldecode(explode('?', $clean_uri, 2)[0]);
+
+// Drop obvious bot/scanner probes locally so they don't trip upstream CrowdSec
+if (
+    strpos($path, '..') !== false ||
+    strpos($path, '/.') !== false ||
+    strpos($path, "\0") !== false ||
+    preg_match('/\.(php\d?|phtml|phar|aspx?|jspx?|cgi|pl|py|sh|env|ini|toml|ya?ml|conf|cfg|sql|sqlite\d?|bak|old|swp|log)$/i', $path) ||
+    preg_match('#^/(wp-[a-z0-9_-]+|wordpress|phpmyadmin|pma|myadmin|adminer|cgi-bin|vendor|node_modules|actuator|server-status|server-info|jenkins|grafana|solr|boaform|HNAP1|owa|autodiscover)(/|$)#i', $path)
+) {
+    http_response_code(404);
+    die('Not Found');
+}
+
 $target_url = $target_base . ltrim($clean_uri, '/');
 
 $ch = curl_init($target_url);
@@ -34,6 +48,8 @@ curl_setopt($ch, CURLOPT_HEADER, true);
 curl_setopt($ch, CURLOPT_FOLLOWLOCATION, false);
 curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
 curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
+curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 5);
+curl_setopt($ch, CURLOPT_TIMEOUT, 120);
 
 $response = curl_exec($ch);
 $http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
