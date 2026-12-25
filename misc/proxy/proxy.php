@@ -3,14 +3,20 @@ $target_base = 'https://quest.ms.mff.cuni.cz/ltb/';
 
 $clean_uri = preg_replace('#^/ltb/#', '/', $_SERVER['REQUEST_URI']);
 $path = rawurldecode(explode('?', $clean_uri, 2)[0]);
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 // Drop obvious bot/scanner probes locally so they don't trip upstream CrowdSec
 if (
     strpos($path, '..') !== false ||
     strpos($path, '/.') !== false ||
     strpos($path, "\0") !== false ||
-    preg_match('/\.(php\d?|phtml|phar|aspx?|jspx?|cgi|pl|py|sh|env|ini|toml|ya?ml|conf|cfg|sql|sqlite\d?|bak|old|swp|log)$/i', $path) ||
-    preg_match('#^/(wp-[a-z0-9_-]+|wordpress|phpmyadmin|pma|myadmin|adminer|cgi-bin|vendor|node_modules|actuator|server-status|server-info|jenkins|grafana|solr|boaform|HNAP1|owa|autodiscover)(/|$)#i', $path)
+    preg_match('/([)\]]|\xef\xbc\x89|\xe3\x80\x91)$/', $path) ||
+    ($path === '/api/llm' && $method !== 'POST') ||
+    preg_match('/\.(php\d?|phtml|phar|aspx?|jspx?|cgi|pl|py|sh|env|ini|toml|ya?ml|conf|cfg|config|sql|sqlite\d?|bak|old|swp|log|map)$/i', $path) ||
+    preg_match('#^/(wp-[a-z0-9_.-]+|wordpress|phpmyadmin|pma|myadmin|adminer|cgi-bin|vendor|node_modules|actuator|server-status|server-info|jenkins|grafana|solr|boaform|HNAP1|owa|autodiscover|graphql|llms\.txt|sitemap[^/]*\.xml|zzprobe[a-z0-9_-]*)(/|$)#i', $path) ||
+    preg_match('#^/(v1|api/v1|api/(models|tags|pricing|status|config|settings|env|graphql|public-dashboard))(/|$)#i', $path) ||
+    preg_match('#^/(signin|sign-in|login|log-in|signup|sign-up|register|join|account|my-account|myaccount|auth|user|users|terms|terms\.html|terms-of-service|terms-of-use|tos|legal|license|faq|about|about\.html|rules\.html|models|leadboard|eval|rankings)(/|$)#i', $path) ||
+    preg_match('#^/assets/(fonts|logos/cache)/#i', $path)
 ) {
     http_response_code(404);
     die('Not Found');
@@ -19,7 +25,6 @@ if (
 $target_url = $target_base . ltrim($clean_uri, '/');
 
 $ch = curl_init($target_url);
-$method = $_SERVER['REQUEST_METHOD'];
 curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $method);
 
 $headers = [];

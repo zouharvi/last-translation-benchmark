@@ -5,6 +5,8 @@ computed/
 humeval/
 nohup.out
 *tmp*
+gemini.py
+gemini.sh
 
 config.toml
 scripts/data/
