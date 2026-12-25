@@ -62,9 +62,10 @@ $header_size = curl_getinfo($ch, CURLINFO_HEADER_SIZE);
 
 // curl_close is omitted; object lifecycle is handled by PHP garbage collection.
 
-if ($response === false) {
-    http_response_code(502);
-    die('Bad Gateway');
+if ($response === false || in_array($http_code, [502, 503, 504], true)) {
+    http_response_code(503);
+    header('Content-Type: text/html; charset=utf-8');
+    die('<html><body><h1>The Last Translation Benchmark server is down temporarily, please try again in 4 hours.</h1></body></html>');
 }
 
 http_response_code($http_code);
