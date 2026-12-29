@@ -418,31 +418,44 @@ async def admin_overview(user: CurrentUser):
     }
 
 
+_CONTRIBUTOR_TTL = 60
+_contributor_lock = asyncio.Lock()
+_contributor_summary: tuple[float, dict[int, int], dict[str, int]] | None = None
+
+
+async def _contributor_counts() -> tuple[dict[int, int], dict[str, int]]:
+    """Share one submission scan per minute per worker, without caching profiles."""
+    global _contributor_summary
+    async with _contributor_lock:
+        if _contributor_summary is not None:
+            expires, accepted, languages = _contributor_summary
+            if time.monotonic() < expires:
+                return accepted, languages
+
+        accepted = collections.Counter()
+        languages = collections.Counter()
+        for submission in await db_get_submissions():
+            if submission.get("status") != "accept":
+                continue
+            accepted[submission["user_id"]] += 1
+            for key in ("source_lang", "target_lang"):
+                lang = simple_lang(submission[key])
+                if lang:
+                    languages[lang] += 1
+
+        _contributor_summary = (time.monotonic() + _CONTRIBUTOR_TTL, accepted, languages)
+        return accepted, languages
+
+
 @router.get("/api/contributors")
 async def get_contributors():
-    users = await get_users()
-    submissions = await db_get_submissions()
-    submissions = [s for s in submissions if s.get("status") == "accept"]
-
-    total_submissions = len(submissions)
-    total_authors = len({s["user_id"] for s in submissions})
-
-    language_counts = {}
-    for s in submissions:
-        lang_src = simple_lang(s["source_lang"])
-        if lang_src:
-            language_counts[lang_src] = language_counts.get(lang_src, 0) + 1
-        lang_tgt = simple_lang(s["target_lang"])
-        if lang_tgt:
-            language_counts[lang_tgt] = language_counts.get(lang_tgt, 0) + 1
-
+    user_to_accepted, language_counts = await _contributor_counts()
+    total_submissions = sum(user_to_accepted.values())
     sorted_languages = sorted(language_counts.items(), key=lambda x: x[1], reverse=True)
     formatted_languages = [[lang, count] for lang, count in sorted_languages]
 
-    user_to_accepted: dict[int, int] = collections.defaultdict(int)
-    for submission in submissions:
-        user_to_accepted[submission["user_id"]] += 1
-
+    # Check consent and deleted accounts on every request, even on a cache hit.
+    users = await get_users()
     users_by_id = {u["id"]: u for u in users if isinstance(u["id"], int)}
     rows: list[dict] = []
     anonymous_submissions = 0
