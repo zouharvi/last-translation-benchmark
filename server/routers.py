@@ -1378,10 +1378,11 @@ async def get_leaderboard_results(
     with open(v1_path, "r") as f:
         v1_subs = json.load(f)
 
-    # extract language pairs from all subsets (or maybe just the filtered subset? The prompt said "The language pairs should also already be simplified...")
-    # Usually dropdowns show all available pairs for the current dataset.
-    lang1s = sorted({simple_lang(s["source_lang"]) for s in v1_subs if subset in s["tags"]})
-    lang2s = sorted({simple_lang(s["target_lang"]) for s in v1_subs if subset in s["tags"]})
+    # Build the dropdowns from the scoring subset before applying language filters.
+    if subset != "all":
+        v1_subs = [s for s in v1_subs if subset in s.get("tags", [])]
+    lang1s = sorted({simple_lang(s["source_lang"]) for s in v1_subs})
+    lang2s = sorted({simple_lang(s["target_lang"]) for s in v1_subs})
 
     if lang1 is not None:
         v1_subs = [
@@ -1394,11 +1395,8 @@ async def get_leaderboard_results(
             if simple_lang(s.get("target_lang", "")) == lang2
         ]
 
-    # filter by subset
-    v1_subs = [
-        s for s in v1_subs
-        if subset == "all" or subset in s.get("tags", [])
-    ]
+    if not v1_subs:
+        return {"models": [], "lang1s": lang1s, "lang2s": lang2s}
 
     participants_all = await get_leaderboard_entries(status="scored")
     participants = [p for p in participants_all if p.get("visibility") in ("visible", "highlight")]
@@ -1427,7 +1425,7 @@ async def get_leaderboard_results(
             "model_release": participant["info"].get("model_release"),
             "model_description": participant["info"].get("model_description"),
             "institution": participant["info"].get("institution"),
-            "score": statistics.mean(scores) if scores else 0.0,
+            "score": statistics.mean(scores),
             "visibility": participant["visibility"],
         }
         if "display_ha" in participant["info"]:
