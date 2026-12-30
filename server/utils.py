@@ -1,12 +1,15 @@
 import asyncio
 import datetime
 import os
-import shutil
+import sqlite3
+import tempfile
 import time
 import tomllib
 import urllib.parse
 import zlib
+from contextlib import closing
 from functools import wraps
+from pathlib import Path
 from typing import Any
 
 for config_file in ["config.toml", "config.template.toml"]:
@@ -65,6 +68,29 @@ EMAIL_PASSWORD = get_config("EMAIL_PASSWORD", "")
 EMAIL_SMTP_SERVER_PORT = get_config("EMAIL_SMTP_SERVER_PORT", None)
 
 
+def backup_database(db_path: str, backup_path: str) -> None:
+    """Write a standalone snapshot of the committed database, including its WAL."""
+    # Keep the temporary database on the same filesystem for atomic replacement.
+    fd, temporary_path = tempfile.mkstemp(
+        prefix=".db-backup-", suffix=".sqlite", dir=os.path.dirname(backup_path) or "."
+    )
+    try:
+        os.close(fd)
+        # Read-only mode also prevents silently creating an empty missing source.
+        source_uri = Path(db_path).resolve().as_uri() + "?mode=ro"
+        with closing(sqlite3.connect(source_uri, uri=True)) as source:
+            with closing(sqlite3.connect(temporary_path)) as destination:
+                source.backup(destination)
+                # Ensure the published snapshot does not depend on a WAL sidecar.
+                if destination.execute("PRAGMA journal_mode=DELETE").fetchone() != ("delete",):
+                    raise sqlite3.OperationalError("Could not finalize standalone backup")
+
+        os.replace(temporary_path, backup_path)
+    finally:
+        for suffix in ("", "-journal", "-wal", "-shm"):
+            Path(temporary_path + suffix).unlink(missing_ok=True)
+
+
 async def schedule_weekly_backup() -> None:
     while True:
         try:
@@ -79,18 +105,17 @@ async def schedule_weekly_backup() -> None:
 
             await asyncio.sleep(delay)
             
-            # Copy database file
-            backup_dir = os.path.dirname(DB_PATH) + "/backups"
+            backup_dir = os.path.join(os.path.dirname(DB_PATH), "backups")
             os.makedirs(backup_dir, exist_ok=True)
             timestamp = datetime.datetime.now(datetime.UTC).astimezone().strftime("%Y-%m-%d_%H:%M")
             backup_filename = f"db_{timestamp}.sqlite"
-            backup_path = backup_dir + "/" + backup_filename
+            backup_path = os.path.join(backup_dir, backup_filename)
             
-            await asyncio.to_thread(shutil.copy, DB_PATH, backup_path)
+            await asyncio.to_thread(backup_database, DB_PATH, backup_path)
             log(f"Database backup created at {backup_path}")
         except asyncio.CancelledError:
             raise
-        except (OSError, RuntimeError, ValueError) as e:
+        except (OSError, RuntimeError, ValueError, sqlite3.Error) as e:
             log(f"Error in backup schedule loop: {e}")
             await asyncio.sleep(60)
 
